@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'category_id',
         'name',
@@ -13,7 +16,7 @@ class Product extends Model
         'price',
         'image',
         'stock',
-        'is_available'
+        'is_available',
     ];
 
     protected function casts(): array
@@ -21,7 +24,7 @@ class Product extends Model
         return [
             'price' => 'decimal:2',
             'stock' => 'integer',
-            'is_available' => 'boolean'
+            'is_available' => 'boolean',
         ];
     }
 

@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class OrderItem extends Model
 {
+    use HasFactory;
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -13,7 +16,7 @@ class OrderItem extends Model
         'product_id',
         'quantity',
         'price',
-        'subtotal'
+        'subtotal',
     ];
 
     protected function casts(): array
@@ -21,7 +24,7 @@ class OrderItem extends Model
         return [
             'quantity' => 'integer',
             'price' => 'decimal:2',
-            'subtotal' => 'decimal:2'
+            'subtotal' => 'decimal:2',
         ];
     }
 

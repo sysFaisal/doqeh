@@ -8,12 +8,17 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // ponytail: users table sudah ada di DB dev tanpa migration; guard agar fresh migrate tidak gagal.
+        if (Schema::hasTable('users')) {
+            return;
+        }
+
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name', 100);
             $table->string('email', 100)->unique();
-            $table->string('password', 255);
-            $table->enum('role', ['admin', 'customer']);
+            $table->string('password');
+            $table->enum('role', ['admin', 'customer'])->default('customer');
             $table->timestamps();
         });
     }

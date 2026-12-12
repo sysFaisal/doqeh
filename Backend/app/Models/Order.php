@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'user_id',
         'order_number',
@@ -13,7 +16,7 @@ class Order extends Model
         'total_price',
         'order_status',
         'ordered_at',
-        'pickup_at'
+        'pickup_at',
     ];
 
     protected function casts(): array
@@ -21,7 +24,7 @@ class Order extends Model
         return [
             'total_price' => 'decimal:2',
             'ordered_at' => 'datetime',
-            'pickup_at' => 'datetime'
+            'pickup_at' => 'datetime',
         ];
     }
 
