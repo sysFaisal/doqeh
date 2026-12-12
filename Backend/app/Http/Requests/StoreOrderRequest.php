@@ -19,7 +19,7 @@ class StoreOrderRequest extends FormRequest
         return [
             'pickup_at' => ['nullable', 'date', 'after:now'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.product_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
         ];
     }

@@ -1,12 +1,10 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Requests\StoreCategoryRequest;
-use App\Http\Requests\StoreOrderRequest;
-use App\Http\Requests\StorePaymentRequest;
-use App\Http\Requests\StoreProductRequest;
-use App\Http\Requests\UpdateProductRequest;
-use Illuminate\Http\Request;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -15,73 +13,40 @@ Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 
     Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout', function () {
-            // TODO: akhiri sesi & cabut token aktif
-        });
-
-        Route::get('/user', function (Request $request) {
-            return $request->user();
-        });
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/user', [AuthController::class, 'user']);
 
         // Categories
         Route::prefix('categories')->group(function () {
-            Route::get('/', function () {
-                // TODO: tampilkan seluruh kategori
-            });
-
-            Route::post('/', function (StoreCategoryRequest $request) {
-                // TODO: tambahkan kategori baru
-            });
-
-            Route::delete('/{id}', function () {
-                // TODO: hapus kategori
-            });
+            Route::get('/', [CategoryController::class, 'index']);
+            Route::post('/', [CategoryController::class, 'store']);
+            Route::delete('/{id}', [CategoryController::class, 'destroy']);
         });
 
         // Products
         Route::prefix('products')->group(function () {
-            Route::get('/', function () {
-                // TODO: tampilkan seluruh produk (bisa filter kategori)
-            });
-
-            Route::get('/{id}', function () {
-                // TODO: tampilkan detail produk
-            });
-
-            Route::post('/', function (StoreProductRequest $request) {
-                // TODO: tambahkan produk baru
-            });
-
-            Route::match(['put', 'patch'], '/{id}', function (UpdateProductRequest $request) {
-                // TODO: ubah detail produk
-            });
-
-            Route::delete('/{id}', function () {
-                // TODO: hapus produk
-            });
+            Route::get('/', [ProductController::class, 'index']);
+            Route::get('/{id}', [ProductController::class, 'show']);
+            Route::post('/', [ProductController::class, 'store']);
+            Route::match(['put', 'patch'], '/{id}', [ProductController::class, 'update']);
+            Route::delete('/{id}', [ProductController::class, 'destroy']);
         });
 
         // Orders
         Route::prefix('orders')->group(function () {
-            Route::get('/', function () {
-                // TODO: tampilkan seluruh order user
-            });
-
-            Route::post('/', function (StoreOrderRequest $request) {
-                // TODO: buat order baru
-            });
-
-            Route::get('/{id}', function () {
-                // TODO: tampilkan detail order
-            });
-
-            Route::patch('/{id}/cancel', function () {
-                // TODO: batalkan order
-            });
-
-            Route::post('/{id}/payment', function (StorePaymentRequest $request) {
-                // TODO: buat pembayaran order
-            });
+            Route::get('/', [OrderController::class, 'index']);
+            Route::post('/', [OrderController::class, 'store']);
+            Route::get('/{id}', [OrderController::class, 'show']);
+            Route::patch('/{id}/cancel', [OrderController::class, 'cancel']);
+            Route::post('/{id}/payment', [PaymentController::class, 'store']);
         });
+    });
+
+    // Admin
+    Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
+        Route::get('/orders', [OrderController::class, 'adminIndex']);
+        Route::patch('/orders/{id}/status', [OrderController::class, 'adminUpdateStatus']);
+        Route::patch('/orders/{id}/payment-status', [PaymentController::class, 'adminUpdateStatus']);
+        Route::patch('/products/{id}/stock', [ProductController::class, 'adminUpdateStock']);
     });
 });
