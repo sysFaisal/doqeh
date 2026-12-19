@@ -12,27 +12,17 @@ Route::prefix('v1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
 
+    // Publik: katalog menu
+    Route::get('/categories', [CategoryController::class, 'index']);
+    Route::get('/products', [ProductController::class, 'index']);
+    Route::get('/products/{id}', [ProductController::class, 'show']);
+
+    // Butuh login (customer maupun admin)
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/user', [AuthController::class, 'user']);
 
-        // Categories
-        Route::prefix('categories')->group(function () {
-            Route::get('/', [CategoryController::class, 'index']);
-            Route::post('/', [CategoryController::class, 'store']);
-            Route::delete('/{id}', [CategoryController::class, 'destroy']);
-        });
-
-        // Products
-        Route::prefix('products')->group(function () {
-            Route::get('/', [ProductController::class, 'index']);
-            Route::get('/{id}', [ProductController::class, 'show']);
-            Route::post('/', [ProductController::class, 'store']);
-            Route::match(['put', 'patch'], '/{id}', [ProductController::class, 'update']);
-            Route::delete('/{id}', [ProductController::class, 'destroy']);
-        });
-
-        // Orders
+        // Orders milik user sendiri
         Route::prefix('orders')->group(function () {
             Route::get('/', [OrderController::class, 'index']);
             Route::post('/', [OrderController::class, 'store']);
@@ -44,9 +34,16 @@ Route::prefix('v1')->group(function () {
 
     // Admin
     Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
+        Route::post('/categories', [CategoryController::class, 'store']);
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+
+        Route::post('/products', [ProductController::class, 'store']);
+        Route::match(['put', 'patch'], '/products/{id}', [ProductController::class, 'update']);
+        Route::delete('/products/{id}', [ProductController::class, 'destroy']);
+        Route::patch('/products/{id}/stock', [ProductController::class, 'adminUpdateStock']);
+
         Route::get('/orders', [OrderController::class, 'adminIndex']);
         Route::patch('/orders/{id}/status', [OrderController::class, 'adminUpdateStatus']);
         Route::patch('/orders/{id}/payment-status', [PaymentController::class, 'adminUpdateStatus']);
-        Route::patch('/products/{id}/stock', [ProductController::class, 'adminUpdateStock']);
     });
 });
