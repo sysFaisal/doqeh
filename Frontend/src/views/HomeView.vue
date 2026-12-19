@@ -1,132 +1,32 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import NavbarHeader from '@/components/NavbarHeader.vue'
 import HeroSection from '@/components/HeroSection.vue'
 import CategoryFilter from '@/components/CategoryFilter.vue'
 import MenuGrid from '@/components/MenuGrid.vue'
 import CartDrawer from '@/components/CartDrawer.vue'
 import FooterSection from '@/components/FooterSection.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
+import { useCatalogStore } from '@/stores/catalog'
+import { api } from '@/lib/api'
 
-import heroComboImg from '@/assets/images/hero-combo.jpg'
-import burgerImg from '@/assets/images/menu-burger.jpg'
-import chickenImg from '@/assets/images/menu-chicken.jpg'
-import friesImg from '@/assets/images/menu-fries.jpg'
-import drinkImg from '@/assets/images/menu-drink.jpg'
-
-const categories = [
-  { id: 'all', label: 'All', icon: '🍽️' },
-  { id: 'burgers', label: 'Burgers', icon: '🍔' },
-  { id: 'chicken', label: 'Fried Chicken', icon: '🍗' },
-  { id: 'sides', label: 'Sides', icon: '🍟' },
-  { id: 'drinks', label: 'Drinks', icon: '🥤' },
-  { id: 'combos', label: 'Combos', icon: '🔥' },
-]
-
-const menuItems = [
-  {
-    id: 1,
-    name: 'Double Smash Cheeseburger',
-    category: 'burgers',
-    categoryLabel: 'Burgers',
-    description: 'Dua lapis daging sapi panggang, keju cheddar leleh, selada segar, dan saus spesial.',
-    price: 45000,
-    rating: '4.9',
-    badge: 'Best Seller',
-    image: burgerImg,
-  },
-  {
-    id: 2,
-    name: 'Crispy Golden Chicken Box',
-    category: 'chicken',
-    categoryLabel: 'Fried Chicken',
-    description: 'Ayam goreng renyah berbumbu gurih dengan kulit krispi dan daging lembut juicy.',
-    price: 42000,
-    rating: '4.8',
-    badge: 'Hot',
-    image: chickenImg,
-  },
-  {
-    id: 3,
-    name: 'Loaded Chili Cheese Fries',
-    category: 'sides',
-    categoryLabel: 'Sides',
-    description: 'Kentang goreng renyah keemasan disajikan dengan saus keju pedas gurih.',
-    price: 24000,
-    rating: '4.8',
-    badge: null,
-    image: friesImg,
-  },
-  {
-    id: 4,
-    name: 'Sparkling Iced Cola',
-    category: 'drinks',
-    categoryLabel: 'Drinks',
-    description: 'Minuman bersoda dingin menyegarkan dengan es batu kristal dan sensasi segar.',
-    price: 15000,
-    rating: '4.7',
-    badge: null,
-    image: drinkImg,
-  },
-  {
-    id: 5,
-    name: "D'Oqeh Ultimate Feast Combo",
-    category: 'combos',
-    categoryLabel: 'Combos',
-    description: 'Paket hemat Double Smash Burger + Kentang Goreng Reguler + Iced Cola.',
-    price: 68000,
-    rating: '5.0',
-    badge: '25% OFF',
-    image: heroComboImg,
-  },
-  {
-    id: 6,
-    name: 'Classic Cheese Smash',
-    category: 'burgers',
-    categoryLabel: 'Burgers',
-    description: 'Patty sapi panggang juicy, keju leleh, acar renyah, dan roti brioche panggang.',
-    price: 36000,
-    rating: '4.8',
-    badge: null,
-    image: burgerImg,
-  },
-  {
-    id: 7,
-    name: 'Spicy Tenders & Drumsticks',
-    category: 'chicken',
-    categoryLabel: 'Fried Chicken',
-    description: 'Perpaduan tenders dan paha ayam krispi dengan balutan bumbu pedas gurih.',
-    price: 48000,
-    rating: '4.9',
-    badge: 'Popular',
-    image: chickenImg,
-  },
-  {
-    id: 8,
-    name: 'Signature Golden Fries',
-    category: 'sides',
-    categoryLabel: 'Sides',
-    description: 'Kentang pilihan potong klasik digoreng sempurna dengan taburan garam laut.',
-    price: 19000,
-    rating: '4.7',
-    badge: null,
-    image: friesImg,
-  },
-]
+const router = useRouter()
+const auth = useAuthStore()
+const cart = useCartStore()
+const catalog = useCatalogStore()
 
 const selectedCategory = ref('all')
-const cart = ref([])
 const cartOpen = ref(false)
+const checkingOut = ref(false)
 const toastMessage = ref('')
 let toastTimer = null
 
 const filteredMenu = computed(() => {
-  if (selectedCategory.value === 'all') {
-    return menuItems
-  }
-  return menuItems.filter((item) => item.category === selectedCategory.value)
+  if (selectedCategory.value === 'all') return catalog.menuItems
+  return catalog.menuItems.filter((item) => item.category === selectedCategory.value)
 })
-
-const totalCartCount = computed(() => cart.value.reduce((sum, item) => sum + item.qty, 0))
 
 function showToast(msg) {
   toastMessage.value = msg
@@ -137,40 +37,53 @@ function showToast(msg) {
 }
 
 function addToCart(item) {
-  const existing = cart.value.find((entry) => entry.id === item.id)
-  if (existing) {
-    existing.qty += 1
-  } else {
-    cart.value.push({ ...item, qty: 1 })
-  }
-  showToast(`${item.name} ditambahkan ke keranjang`)
+  const added = cart.add(item)
+  showToast(added ? `${item.name} ditambahkan ke keranjang` : `Stok ${item.name} tidak mencukupi`)
 }
 
 function updateQty(itemId, delta) {
-  const index = cart.value.findIndex((entry) => entry.id === itemId)
-  if (index === -1) return
-  cart.value[index].qty += delta
-  if (cart.value[index].qty <= 0) {
-    cart.value.splice(index, 1)
-  }
+  cart.changeQty(itemId, delta)
 }
 
-function handleCheckout() {
-  cart.value = []
-  cartOpen.value = false
-  showToast('Pesanan berhasil dibuat! Dapur sedang menyiapkan makananmu.')
+async function handleCheckout() {
+  if (cart.isEmpty) return
+
+  if (!auth.isAuthenticated) {
+    cartOpen.value = false
+    showToast('Masuk dulu untuk membuat pesanan')
+    router.push({ name: 'login', query: { redirect: '/' } })
+    return
+  }
+
+  checkingOut.value = true
+
+  try {
+    const order = await api.createOrder({ items: cart.toOrderItems() })
+    cart.clear()
+    cartOpen.value = false
+    showToast(`Pesanan ${order.order_number} dibuat. Kode pickup: ${order.pickup_code}`)
+    await catalog.fetchCatalog()
+  } catch (exception) {
+    showToast(exception.message ?? 'Gagal membuat pesanan')
+  } finally {
+    checkingOut.value = false
+  }
 }
 
 function scrollToMenu() {
   const el = document.getElementById('menu')
   if (el) el.scrollIntoView({ behavior: 'smooth' })
 }
+
+onMounted(() => {
+  catalog.fetchCatalog()
+})
 </script>
 
 <template>
   <div class="page-shell">
     <NavbarHeader
-      :cart-count="totalCartCount"
+      :cart-count="cart.count"
       @open-cart="cartOpen = true"
       @order-now="scrollToMenu"
     />
@@ -192,13 +105,24 @@ function scrollToMenu() {
 
           <div class="filter-wrap">
             <CategoryFilter
-              :categories="categories"
+              :categories="catalog.categoryOptions"
               :selected="selectedCategory"
               @select="selectedCategory = $event"
             />
           </div>
 
-          <MenuGrid :items="filteredMenu" @add-to-cart="addToCart" />
+          <p v-if="catalog.loading" class="state-note">Memuat menu dari server…</p>
+
+          <div v-else-if="catalog.error" class="state-note state-error">
+            <span>{{ catalog.error }}</span>
+            <button type="button" class="retry-btn" @click="catalog.fetchCatalog()">Coba lagi</button>
+          </div>
+
+          <p v-else-if="filteredMenu.length === 0" class="state-note">
+            Belum ada menu di kategori ini.
+          </p>
+
+          <MenuGrid v-else :items="filteredMenu" @add-to-cart="addToCart" />
         </div>
       </section>
     </main>
@@ -207,7 +131,8 @@ function scrollToMenu() {
 
     <CartDrawer
       :open="cartOpen"
-      :items="cart"
+      :items="cart.items"
+      :checking-out="checkingOut"
       @close="cartOpen = false"
       @update-qty="updateQty"
       @checkout="handleCheckout"
@@ -265,6 +190,29 @@ function scrollToMenu() {
 
 .filter-wrap {
   margin-bottom: 2rem;
+}
+
+.state-note {
+  padding: 2rem 0;
+  color: var(--brand-muted);
+  font-weight: 600;
+}
+
+.state-error {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  color: var(--brand-crimson);
+}
+
+.retry-btn {
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--brand-crimson);
+  background: transparent;
+  color: var(--brand-crimson);
+  font-weight: 700;
 }
 
 .toast-banner {

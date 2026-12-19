@@ -1,17 +1,30 @@
 <script setup>
 import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 defineProps({
   cartCount: {
     type: Number,
     default: 0,
   },
+  variant: {
+    type: String,
+    default: 'default',
+  },
 })
 
 defineEmits(['open-cart', 'order-now'])
 
+const auth = useAuthStore()
+const router = useRouter()
 const mobileMenuOpen = ref(false)
+
+async function handleLogout() {
+  await auth.logout()
+  mobileMenuOpen.value = false
+  router.push('/')
+}
 </script>
 
 <template>
@@ -23,11 +36,23 @@ const mobileMenuOpen = ref(false)
       </RouterLink>
 
       <nav class="nav-links" :class="{ open: mobileMenuOpen }" aria-label="Main navigation">
-        <a href="#hero" class="nav-link active" @click="mobileMenuOpen = false">Home</a>
-        <a href="#menu" class="nav-link" @click="mobileMenuOpen = false">Menu</a>
-        <a href="#deals" class="nav-link" @click="mobileMenuOpen = false">Deals</a>
-        <a href="#outlets" class="nav-link" @click="mobileMenuOpen = false">Outlets</a>
-        <RouterLink to="/about" class="nav-link" @click="mobileMenuOpen = false">About</RouterLink>
+        <template v-if="variant === 'default'">
+          <a href="#hero" class="nav-link active" @click="mobileMenuOpen = false">Home</a>
+          <a href="#menu" class="nav-link" @click="mobileMenuOpen = false">Menu</a>
+          <a href="#deals" class="nav-link" @click="mobileMenuOpen = false">Deals</a>
+          <a href="#outlets" class="nav-link" @click="mobileMenuOpen = false">Outlets</a>
+        </template>
+        <RouterLink v-if="auth.isAuthenticated" to="/orders" class="nav-link" @click="mobileMenuOpen = false">
+          Pesanan
+        </RouterLink>
+        <RouterLink
+          v-if="auth.isAuthenticated && auth.isAdmin"
+          to="/admin/orders"
+          class="nav-link"
+          @click="mobileMenuOpen = false"
+        >
+          Admin
+        </RouterLink>
       </nav>
 
       <div class="nav-actions">
@@ -55,7 +80,25 @@ const mobileMenuOpen = ref(false)
           <span v-if="cartCount > 0" class="cart-badge">{{ cartCount }}</span>
         </button>
 
-        <button type="button" class="cta-btn" @click="$emit('order-now')">Order Now</button>
+        <template v-if="auth.isAuthenticated">
+          <span class="account-chip">
+            <span class="account-name">{{ auth.user.name }}</span>
+            <span v-if="auth.isAdmin" class="account-role">Admin</span>
+          </span>
+          <button type="button" class="ghost-btn" @click="handleLogout">Keluar</button>
+        </template>
+        <template v-else>
+          <RouterLink to="/login" class="ghost-btn">Masuk</RouterLink>
+        </template>
+
+        <button
+          v-if="variant === 'default'"
+          type="button"
+          class="cta-btn"
+          @click="$emit('order-now')"
+        >
+          Order Now
+        </button>
 
         <button
           type="button"
@@ -195,6 +238,56 @@ const mobileMenuOpen = ref(false)
   transform: translateY(-1px);
 }
 
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.05rem;
+  border-radius: 999px;
+  border: 1px solid var(--brand-border);
+  background-color: var(--brand-surface);
+  color: var(--brand-ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ghost-btn:hover {
+  border-color: var(--brand-crimson);
+  color: var(--brand-crimson);
+}
+
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background-color: var(--brand-surface-soft);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.account-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-role {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background-color: var(--brand-crimson);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .mobile-toggle {
   display: none;
   flex-direction: column;
@@ -240,6 +333,10 @@ const mobileMenuOpen = ref(false)
   }
 
   .cta-btn {
+    display: none;
+  }
+
+  .account-chip {
     display: none;
   }
 }

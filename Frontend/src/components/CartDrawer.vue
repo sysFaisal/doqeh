@@ -10,9 +10,13 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  checkingOut: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['close', 'update-qty', 'checkout'])
+defineEmits(['close', 'update-qty', 'checkout'])
 
 const totalAmount = computed(() =>
   props.items.reduce((sum, item) => sum + item.price * item.qty, 0),
@@ -80,8 +84,13 @@ const formatPrice = (value) =>
             <span>Total Pembayaran</span>
             <strong>{{ formatPrice(totalAmount) }}</strong>
           </div>
-          <button type="button" class="checkout-btn" @click="$emit('checkout')">
-            Checkout Sekarang
+          <button
+            type="button"
+            class="checkout-btn"
+            :disabled="checkingOut"
+            @click="$emit('checkout')"
+          >
+            {{ checkingOut ? 'Memproses…' : 'Checkout Sekarang' }}
           </button>
         </div>
       </aside>
@@ -264,5 +273,10 @@ const formatPrice = (value) =>
 
 .checkout-btn:hover {
   background-color: var(--brand-crimson-hover);
+}
+
+.checkout-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 </style>
